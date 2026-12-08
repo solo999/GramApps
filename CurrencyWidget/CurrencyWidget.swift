@@ -43,8 +43,28 @@ struct ConvCopyIntent: AppIntent {
     }
 }
 
-struct ConvCycleIntent: AppIntent {
-    static var title: LocalizedStringResource = "Следующая валюта"
+// MARK: Выбор валюты прямо в виджете (меню виджеты не умеют: нажатие на код показывает сетку валют)
+
+/// Состояние выбора: какая сторона выбирается и какая страница сетки открыта.
+enum PickerStore {
+    private static let sideKey = "converter.picker.side.v1"   // "from" / "to" / нет
+    private static let pageKey = "converter.picker.page.v1"
+
+    static var side: Bool? {
+        get { UserDefaults.standard.string(forKey: sideKey).map { $0 == "from" } }
+        set {
+            if let v = newValue { UserDefaults.standard.set(v ? "from" : "to", forKey: sideKey) }
+            else { UserDefaults.standard.removeObject(forKey: sideKey) }
+        }
+    }
+    static var page: Int {
+        get { UserDefaults.standard.integer(forKey: pageKey) }
+        set { UserDefaults.standard.set(newValue, forKey: pageKey) }
+    }
+}
+
+struct ConvOpenPickerIntent: AppIntent {
+    static var title: LocalizedStringResource = "Выбрать валюту"
     static var isDiscoverable: Bool = false
 
     @Parameter(title: "Сторона «из»") var from: Bool
@@ -53,9 +73,55 @@ struct ConvCycleIntent: AppIntent {
     init(from: Bool) { self.from = from }
 
     func perform() async throws -> some IntentResult {
-        var c = ConverterStore.load()
-        c.cycle(from: from)
-        ConverterStore.save(c)
+        PickerStore.side = from
+        PickerStore.page = 0
+        return .result()
+    }
+}
+
+struct ConvChooseIntent: AppIntent {
+    static var title: LocalizedStringResource = "Выбрать эту валюту"
+    static var isDiscoverable: Bool = false
+
+    @Parameter(title: "Код") var code: String
+
+    init() {}
+    init(_ code: String) { self.code = code }
+
+    func perform() async throws -> some IntentResult {
+        if let side = PickerStore.side {
+            var c = ConverterStore.load()
+            c.set(code, from: side)
+            ConverterStore.save(c)
+        }
+        PickerStore.side = nil
+        return .result()
+    }
+}
+
+struct ConvClosePickerIntent: AppIntent {
+    static var title: LocalizedStringResource = "Закрыть выбор валюты"
+    static var isDiscoverable: Bool = false
+
+    init() {}
+
+    func perform() async throws -> some IntentResult {
+        PickerStore.side = nil
+        return .result()
+    }
+}
+
+struct ConvPickerPageIntent: AppIntent {
+    static var title: LocalizedStringResource = "Другая страница валют"
+    static var isDiscoverable: Bool = false
+
+    @Parameter(title: "Страница") var page: Int
+
+    init() {}
+    init(_ page: Int) { self.page = page }
+
+    func perform() async throws -> some IntentResult {
+        PickerStore.page = page
         return .result()
     }
 }
@@ -132,6 +198,9 @@ struct ConvEntry: TimelineEntry {
     let date: Date
     let conv: Converter
     let rates: RatesSnapshot?
+    /// Открыт выбор валюты: true — «из», false — «в», nil — обычный вид.
+    var picking: Bool? = nil
+    var page = 0
 }
 
 struct ConvProvider: AppIntentTimelineProvider {
@@ -163,7 +232,8 @@ struct ConvProvider: AppIntentTimelineProvider {
             ConverterStore.save(c)
             defaults.set(pair, forKey: Self.appliedKey)
         }
-        return ConvEntry(date: .now, conv: c, rates: await RatesService.current())
+        return ConvEntry(date: .now, conv: c, rates: await RatesService.current(),
+                         picking: PickerStore.side, page: PickerStore.page)
     }
 
     private static let appliedKey = "converter.config.applied.v1"
@@ -181,12 +251,12 @@ struct CurrencyLine: View {
     var body: some View {
         let cur = Currencies.find(code)
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            // Нажатие листает валюты; полный список — правый клик → «Изменить виджет».
-            Button(intent: ConvCycleIntent(from: isFrom)) {
+            // Нажатие открывает в виджете сетку валют.
+            Button(intent: ConvOpenPickerIntent(from: isFrom)) {
                 HStack(spacing: 3) {
                     Text("\(cur.flag) \(cur.code)")
                         .font(.system(size: size * 0.45, weight: .semibold, design: .rounded))
-                    Image(systemName: "chevron.up.chevron.down")
+                    Image(systemName: "chevron.down")
                         .font(.system(size: size * 0.28, weight: .semibold))
                 }
                 .foregroundStyle(.secondary)
@@ -194,7 +264,7 @@ struct CurrencyLine: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("Следующая валюта. Все валюты: правый клик → «Изменить виджет»")
+            .help("Выбрать валюту")
             Spacer(minLength: 4)
             if highlight {
                 Button(intent: ConvCopyIntent()) { valueText.contentShape(Rectangle()) }
@@ -283,11 +353,89 @@ struct ConvKeypad: View {
     }
 }
 
+struct CurrencyPickerGrid: View {
+    let entry: ConvEntry
+    let columns: Int
+    let perPage: Int
+
+    var body: some View {
+        let all = Currencies.all
+        let pages = max(1, (all.count + perPage - 1) / perPage)
+        let page = min(max(entry.page, 0), pages - 1)
+        let items = Array(all.dropFirst(page * perPage).prefix(perPage))
+        let current = entry.picking == true ? entry.conv.from : entry.conv.to
+
+        VStack(spacing: 6) {
+            HStack(spacing: 8) {
+                Text(entry.picking == true ? "Из какой валюты" : "В какую валюту")
+                    .font(.system(size: 12, weight: .semibold))
+                Spacer(minLength: 4)
+                if pages > 1 {
+                    Button(intent: ConvPickerPageIntent((page + pages - 1) % pages)) {
+                        Image(systemName: "chevron.left").frame(width: 20, height: 20).contentShape(Rectangle())
+                    }.buttonStyle(.plain)
+                    Text("\(page + 1)/\(pages)").font(.system(size: 11)).monospacedDigit().foregroundStyle(.secondary)
+                    Button(intent: ConvPickerPageIntent((page + 1) % pages)) {
+                        Image(systemName: "chevron.right").frame(width: 20, height: 20).contentShape(Rectangle())
+                    }.buttonStyle(.plain)
+                }
+                Button(intent: ConvClosePickerIntent()) {
+                    Image(systemName: "xmark").frame(width: 20, height: 20).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Закрыть")
+            }
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(.secondary)
+
+            Grid(horizontalSpacing: 4, verticalSpacing: 4) {
+                ForEach(0..<((items.count + columns - 1) / columns), id: \.self) { r in
+                    GridRow {
+                        ForEach(0..<columns, id: \.self) { c in
+                            let i = r * columns + c
+                            if i < items.count {
+                                let cur = items[i]
+                                Button(intent: ConvChooseIntent(cur.code)) {
+                                    VStack(spacing: 1) {
+                                        Text(cur.flag).font(.system(size: 15))
+                                        Text(cur.code).font(.system(size: 11, weight: .semibold, design: .rounded))
+                                    }
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                    .background(RoundedRectangle(cornerRadius: 7)
+                                        .fill(cur.code == current ? Brand.lime.opacity(0.45) : Color.primary.opacity(0.07)))
+                                    .contentShape(RoundedRectangle(cornerRadius: 7))
+                                }
+                                .buttonStyle(.plain)
+                                .help(cur.name)
+                            } else {
+                                Color.clear
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 struct CurrencyWidgetView: View {
     @Environment(\.widgetFamily) private var family
     let entry: ConvEntry
 
     var body: some View {
+        if entry.picking != nil {
+            // Средний: 7×3 = 21 валюта на странице (2 страницы); большой: 5×7 = все 35 сразу.
+            if family == .systemMedium {
+                CurrencyPickerGrid(entry: entry, columns: 7, perPage: 21)
+            } else {
+                CurrencyPickerGrid(entry: entry, columns: 5, perPage: 35)
+            }
+        } else {
+            mainView
+        }
+    }
+
+    @ViewBuilder private var mainView: some View {
         switch family {
         case .systemMedium:
             HStack(spacing: 10) {
@@ -316,10 +464,13 @@ struct CurrencyWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "CurrencyWidget", intent: ConverterConfigIntent.self, provider: ConvProvider()) { entry in
             CurrencyWidgetView(entry: entry)
+                // Без плавной смены текста: цифры меняются сразу, как на клавиатуре.
+                .contentTransition(.identity)
+                .transaction { $0.animation = nil }
                 .containerBackground(.fill.tertiary, for: .widget)
         }
         .configurationDisplayName("GramCurrency")
-        .description("Курсы обновляются автоматически. Правый клик → «Изменить» — выбрать валюты.")
+        .description("Курсы обновляются автоматически. Нажмите на код валюты, чтобы выбрать другую.")
         .supportedFamilies([.systemMedium, .systemLarge])
     }
 }

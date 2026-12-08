@@ -43,7 +43,7 @@ def phases():
     return ids
 
 common = {
-    "CODE_SIGN_STYLE": "Automatic", "DEVELOPMENT_TEAM": TEAM, "CURRENT_PROJECT_VERSION": "2",
+    "CODE_SIGN_STYLE": "Automatic", "DEVELOPMENT_TEAM": TEAM, "CURRENT_PROJECT_VERSION": "3",
     "MARKETING_VERSION": "1.0", "SWIFT_VERSION": "5.0", "ENABLE_HARDENED_RUNTIME": "YES",
     "GENERATE_INFOPLIST_FILE": "YES",
     "INFOPLIST_KEY_ITSAppUsesNonExemptEncryption": "NO",

@@ -46,16 +46,6 @@ enum Currencies {
         .init(code: "EGP", name: "Египетский фунт", flag: "🇪🇬"),
     ]
 
-    /// Валюты, по которым листает нажатие на код валюты в виджете (меню виджеты не умеют).
-    static let quick = ["USD", "EUR", "RUB", "GBP", "CNY", "JPY", "TRY", "AED", "KZT", "GEL", "THB", "HKD"]
-
-    /// Следующая валюта из `quick` после `code`, кроме `other` (валюты на другой стороне).
-    static func next(after code: String, skipping other: String) -> String {
-        let list = quick.filter { $0 != other }
-        guard let i = list.firstIndex(of: code) else { return list[0] }
-        return list[(i + 1) % list.count]
-    }
-
     static func find(_ code: String) -> Currency {
         all.first { $0.code == code } ?? Currency(code: code, name: code, flag: "🏳️")
     }
@@ -146,10 +136,15 @@ struct Converter: Codable, Equatable {
         if key == .swap { swap() } else { amount.press(key) }
     }
 
-    /// Листает валюту «из» (`from == true`) или «в» по списку `Currencies.quick`.
-    mutating func cycle(from: Bool) {
-        if from { self.from = Currencies.next(after: self.from, skipping: to) }
-        else { to = Currencies.next(after: to, skipping: self.from) }
+    /// Ставит валюту на сторону «из» (`from == true`) или «в»; если она уже на другой стороне — меняет их местами.
+    mutating func set(_ code: String, from isFrom: Bool) {
+        if isFrom {
+            if code == to { to = from }
+            from = code
+        } else {
+            if code == from { from = to }
+            to = code
+        }
     }
 
     mutating func swap() {

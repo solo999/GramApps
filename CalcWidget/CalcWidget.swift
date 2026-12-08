@@ -150,6 +150,9 @@ struct CalcWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "CalcWidget", provider: CalcProvider()) { entry in
             CalcWidgetView(entry: entry)
+                // Без плавной смены текста: цифры меняются сразу, как на клавиатуре.
+                .contentTransition(.identity)
+                .transaction { $0.animation = nil }
                 .containerBackground(.fill.tertiary, for: .widget)
         }
         .configurationDisplayName("GramCalc")
