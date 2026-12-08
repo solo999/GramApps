@@ -364,11 +364,19 @@ struct CurrencyPickerGrid: View {
         let page = min(max(entry.page, 0), pages - 1)
         let items = Array(all.dropFirst(page * perPage).prefix(perPage))
         let current = entry.picking == true ? entry.conv.from : entry.conv.to
+        // Курс в каждой клетке — как строка курса под виджетом, «1 из = N в»:
+        // выбираем «из» — цена 1 этой валюты в валюте «в»; выбираем «в» — сколько её за 1 валюту «из».
+        let isFrom = entry.picking == true
+        let other = isFrom ? entry.conv.to : entry.conv.from
+        let compact = perPage < all.count
 
         VStack(spacing: 6) {
             HStack(spacing: 8) {
                 Text(entry.picking == true ? "Из какой валюты" : "В какую валюту")
                     .font(.system(size: 12, weight: .semibold))
+                Text(isFrom ? "курс к \(other)" : "за 1 \(other)")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.tertiary)
                 Spacer(minLength: 4)
                 if pages > 1 {
                     Button(intent: ConvPickerPageIntent((page + pages - 1) % pages)) {
@@ -396,10 +404,26 @@ struct CurrencyPickerGrid: View {
                             if i < items.count {
                                 let cur = items[i]
                                 Button(intent: ConvChooseIntent(cur.code)) {
-                                    VStack(spacing: 1) {
-                                        Text(cur.flag).font(.system(size: 15))
-                                        Text(cur.code).font(.system(size: 11, weight: .semibold, design: .rounded))
+                                    let price = (isFrom ? entry.rates?.price(of: cur.code, in: other) : entry.rates?.price(of: other, in: cur.code))
+                                        ?? (cur.code == other ? "⇅" : "—")
+                                    VStack(spacing: compact ? 0 : 1) {
+                                        if compact {
+                                            Text("\(cur.flag)\(cur.code)")
+                                                .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                                                .lineLimit(1)
+                                                .minimumScaleFactor(0.7)
+                                        } else {
+                                            Text(cur.flag).font(.system(size: 15))
+                                            Text(cur.code).font(.system(size: 11, weight: .semibold, design: .rounded))
+                                        }
+                                        Text(price)
+                                            .font(.system(size: compact ? 9 : 10, design: .rounded))
+                                            .monospacedDigit()
+                                            .foregroundStyle(.secondary)
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.6)
                                     }
+                                    .padding(.horizontal, 2)
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                                     .background(RoundedRectangle(cornerRadius: 7)
                                         .fill(cur.code == current ? Brand.lime.opacity(0.45) : Color.primary.opacity(0.07)))

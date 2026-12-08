@@ -65,6 +65,12 @@ struct RatesSnapshot: Codable, Equatable {
         guard let f = rates[from], let t = rates[to], f > 0 else { return nil }
         return Decimal(t) / Decimal(f)
     }
+
+    /// Курс `code` к `other` — сколько стоит 1 `code` в `other`, коротко (для выбора валюты).
+    func price(of code: String, in other: String) -> String? {
+        guard code != other, let r = rate(from: code, to: other) else { return nil }
+        return Converter.shortMoney(r)
+    }
 }
 
 enum RatesService {
@@ -191,6 +197,14 @@ struct Converter: Codable, Equatable {
             if frac < minFraction { raw += (frac == 0 ? "." : "") + String(repeating: "0", count: minFraction - frac) }
         }
         return Calculator.formatNumber(raw)
+    }
+
+    /// Коротко для сетки и меню выбора: до 1000 — как деньги, больше — без копеек.
+    static func shortMoney(_ value: Decimal) -> String {
+        guard abs(NSDecimalNumber(decimal: value).doubleValue) >= 1000 else { return formatMoney(value) }
+        var v = value, r = Decimal()
+        NSDecimalRound(&r, &v, 0, .plain)
+        return Calculator.formatNumber(Calculator.raw(r))
     }
 
     static func updatedText(_ s: RatesSnapshot?) -> String {

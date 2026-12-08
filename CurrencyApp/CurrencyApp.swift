@@ -88,12 +88,20 @@ struct CurrencyApp: App {
 }
 
 struct CurrencyPicker: View {
-    @Binding var code: String
+    let code: String
+    /// Валюта на другой стороне: в меню у каждой валюты — её курс к этой.
+    let other: String
+    let rates: RatesSnapshot?
+    var isFrom: Bool
+    let pick: (String) -> Void
 
     var body: some View {
         Menu {
             ForEach(Currencies.all) { c in
-                Button("\(c.flag)  \(c.code) — \(c.name)") { code = c.code }
+                // Как строка курса под окном: «1 из = N в».
+                let price = (isFrom ? rates?.price(of: c.code, in: other).map { "   1 \(c.code) = \($0) \(other)" }
+                                    : rates?.price(of: other, in: c.code).map { "   1 \(other) = \($0) \(c.code)" }) ?? ""
+                Button("\(c.flag)  \(c.code) — \(c.name)\(price)") { pick(c.code) }
             }
         } label: {
             let c = Currencies.find(code)
@@ -138,7 +146,7 @@ struct ConverterView: View {
 
             VStack(spacing: 6) {
                 HStack(alignment: .firstTextBaseline) {
-                    CurrencyPicker(code: $model.conv.from)
+                    CurrencyPicker(code: model.conv.from, other: model.conv.to, rates: model.rates, isFrom: true) { model.conv.set($0, from: true) }
                     Spacer(minLength: 6)
                     Text(model.conv.amountText)
                         .font(.system(size: 34, weight: .light, design: .rounded))
@@ -160,7 +168,7 @@ struct ConverterView: View {
                     Rectangle().fill(.quaternary).frame(height: 1)
                 }
                 HStack(alignment: .firstTextBaseline) {
-                    CurrencyPicker(code: $model.conv.to)
+                    CurrencyPicker(code: model.conv.to, other: model.conv.from, rates: model.rates, isFrom: false) { model.conv.set($0, from: false) }
                     Spacer(minLength: 6)
                     Button { model.copy() } label: {
                         Text(model.copiedFlash ? "Скопировано" : model.conv.resultText(with: model.rates))
