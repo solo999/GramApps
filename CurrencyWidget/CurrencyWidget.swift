@@ -357,6 +357,8 @@ struct CurrencyPickerGrid: View {
     let entry: ConvEntry
     let columns: Int
     let perPage: Int
+    /// Средний виджет: флаг и код в одну строку.
+    let compact: Bool
 
     var body: some View {
         let all = Currencies.all
@@ -368,7 +370,6 @@ struct CurrencyPickerGrid: View {
         // выбираем «из» — цена 1 этой валюты в валюте «в»; выбираем «в» — сколько её за 1 валюту «из».
         let isFrom = entry.picking == true
         let other = isFrom ? entry.conv.to : entry.conv.from
-        let compact = perPage < all.count
 
         VStack(spacing: 6) {
             HStack(spacing: 8) {
@@ -408,16 +409,16 @@ struct CurrencyPickerGrid: View {
                                         ?? (cur.code == other ? "⇅" : "—")
                                     VStack(spacing: compact ? 0 : 1) {
                                         if compact {
-                                            Text("\(cur.flag)\(cur.code)")
-                                                .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                                            Text("\(cur.flag) \(cur.code)")
+                                                .font(.system(size: 14, weight: .semibold, design: .rounded))
                                                 .lineLimit(1)
                                                 .minimumScaleFactor(0.7)
                                         } else {
-                                            Text(cur.flag).font(.system(size: 15))
-                                            Text(cur.code).font(.system(size: 11, weight: .semibold, design: .rounded))
+                                            Text(cur.flag).font(.system(size: 20))
+                                            Text(cur.code).font(.system(size: 14, weight: .semibold, design: .rounded))
                                         }
                                         Text(price)
-                                            .font(.system(size: compact ? 9 : 10, design: .rounded))
+                                            .font(.system(size: compact ? 11 : 12, design: .rounded))
                                             .monospacedDigit()
                                             .foregroundStyle(.secondary)
                                             .lineLimit(1)
@@ -448,11 +449,12 @@ struct CurrencyWidgetView: View {
 
     var body: some View {
         if entry.picking != nil {
-            // Средний: 7×3 = 21 валюта на странице (2 страницы); большой: 5×7 = все 35 сразу.
+            // По 4 в ряд; виджеты не прокручиваются, поэтому остальное — на страницах (‹ ›).
+            // Средний: 4×3 = 12 на странице; большой: 4×5 = 20.
             if family == .systemMedium {
-                CurrencyPickerGrid(entry: entry, columns: 7, perPage: 21)
+                CurrencyPickerGrid(entry: entry, columns: 4, perPage: 12, compact: true)
             } else {
-                CurrencyPickerGrid(entry: entry, columns: 5, perPage: 35)
+                CurrencyPickerGrid(entry: entry, columns: 4, perPage: 20, compact: false)
             }
         } else {
             mainView
