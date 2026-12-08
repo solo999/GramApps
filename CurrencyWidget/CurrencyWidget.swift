@@ -1,0 +1,330 @@
+import WidgetKit
+import SwiftUI
+import AppIntents
+import AppKit
+
+// MARK: Интенты (выполняются в процессе виджета)
+
+struct ConvPressKeyIntent: AppIntent {
+    static var title: LocalizedStringResource = "Нажать клавишу конвертера"
+    static var isDiscoverable: Bool = false
+
+    @Parameter(title: "Клавиша") var key: String
+
+    init() {}
+    init(_ key: CalcKey) { self.key = key.rawValue }
+
+    func perform() async throws -> some IntentResult {
+        guard let k = CalcKey(rawValue: key) else { return .result() }
+        var c = ConverterStore.load()
+        c.press(k)
+        ConverterStore.save(c)
+        return .result()
+    }
+}
+
+struct ConvCopyIntent: AppIntent {
+    static var title: LocalizedStringResource = "Скопировать сумму после конвертации"
+    static var isDiscoverable: Bool = false
+
+    init() {}
+
+    func perform() async throws -> some IntentResult {
+        let c = ConverterStore.load()
+        guard let v = c.converted(with: RatesService.cached()) else { return .result() }
+        let text = Converter.formatMoney(v)
+            .replacingOccurrences(of: "\u{2009}", with: "")
+            .replacingOccurrences(of: "−", with: "-")
+        await MainActor.run {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(text, forType: .string)
+        }
+        return .result()
+    }
+}
+
+struct ConvCycleIntent: AppIntent {
+    static var title: LocalizedStringResource = "Следующая валюта"
+    static var isDiscoverable: Bool = false
+
+    @Parameter(title: "Сторона «из»") var from: Bool
+
+    init() {}
+    init(from: Bool) { self.from = from }
+
+    func perform() async throws -> some IntentResult {
+        var c = ConverterStore.load()
+        c.cycle(from: from)
+        ConverterStore.save(c)
+        return .result()
+    }
+}
+
+struct ConvRefreshIntent: AppIntent {
+    static var title: LocalizedStringResource = "Обновить курсы"
+    static var isDiscoverable: Bool = false
+
+    init() {}
+
+    func perform() async throws -> some IntentResult {
+        _ = await RatesService.current(force: true)
+        return .result()
+    }
+}
+
+// MARK: Настройка виджета (правый клик → «Изменить …»)
+
+enum CurrencyOption: String, AppEnum {
+    case USD, EUR, RUB, GBP, CNY, JPY, CHF, TRY, AED, KZT, UAH, BYN, GEL, AMD, AZN, UZS, KGS, RSD
+    case THB, VND, IDR, INR, KRW, HKD, SGD, CAD, AUD, ILS, PLN, CZK, SEK, NOK, BRL, MXN, EGP
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Валюта"
+    static var caseDisplayRepresentations: [CurrencyOption: DisplayRepresentation] = [
+        .USD: "🇺🇸 USD — Доллар США",
+        .EUR: "🇪🇺 EUR — Евро",
+        .RUB: "🇷🇺 RUB — Российский рубль",
+        .GBP: "🇬🇧 GBP — Фунт стерлингов",
+        .CNY: "🇨🇳 CNY — Китайский юань",
+        .JPY: "🇯🇵 JPY — Японская иена",
+        .CHF: "🇨🇭 CHF — Швейцарский франк",
+        .TRY: "🇹🇷 TRY — Турецкая лира",
+        .AED: "🇦🇪 AED — Дирхам ОАЭ",
+        .KZT: "🇰🇿 KZT — Казахстанский тенге",
+        .UAH: "🇺🇦 UAH — Украинская гривна",
+        .BYN: "🇧🇾 BYN — Белорусский рубль",
+        .GEL: "🇬🇪 GEL — Грузинский лари",
+        .AMD: "🇦🇲 AMD — Армянский драм",
+        .AZN: "🇦🇿 AZN — Азербайджанский манат",
+        .UZS: "🇺🇿 UZS — Узбекский сум",
+        .KGS: "🇰🇬 KGS — Киргизский сом",
+        .RSD: "🇷🇸 RSD — Сербский динар",
+        .THB: "🇹🇭 THB — Тайский бат",
+        .VND: "🇻🇳 VND — Вьетнамский донг",
+        .IDR: "🇮🇩 IDR — Индонезийская рупия",
+        .INR: "🇮🇳 INR — Индийская рупия",
+        .KRW: "🇰🇷 KRW — Южнокорейская вона",
+        .HKD: "🇭🇰 HKD — Гонконгский доллар",
+        .SGD: "🇸🇬 SGD — Сингапурский доллар",
+        .CAD: "🇨🇦 CAD — Канадский доллар",
+        .AUD: "🇦🇺 AUD — Австралийский доллар",
+        .ILS: "🇮🇱 ILS — Израильский шекель",
+        .PLN: "🇵🇱 PLN — Польский злотый",
+        .CZK: "🇨🇿 CZK — Чешская крона",
+        .SEK: "🇸🇪 SEK — Шведская крона",
+        .NOK: "🇳🇴 NOK — Норвежская крона",
+        .BRL: "🇧🇷 BRL — Бразильский реал",
+        .MXN: "🇲🇽 MXN — Мексиканское песо",
+        .EGP: "🇪🇬 EGP — Египетский фунт",
+    ]
+}
+
+struct ConverterConfigIntent: WidgetConfigurationIntent {
+    static var title: LocalizedStringResource = "Валюты"
+    static var description = IntentDescription("Выберите пару валют. Кнопка ⇅ меняет направление.")
+
+    @Parameter(title: "Из", default: .USD) var from: CurrencyOption
+    @Parameter(title: "В", default: .RUB) var to: CurrencyOption
+}
+
+// MARK: Таймлайн
+
+struct ConvEntry: TimelineEntry {
+    let date: Date
+    let conv: Converter
+    let rates: RatesSnapshot?
+}
+
+struct ConvProvider: AppIntentTimelineProvider {
+    func placeholder(in context: Context) -> ConvEntry {
+        var c = Converter()
+        for k in [CalcKey.d1, .d0, .d0] { c.press(k) }
+        return ConvEntry(date: .now, conv: c,
+                         rates: RatesSnapshot(rates: ["USD": 1, "RUB": 80], published: .now, fetched: .now))
+    }
+
+    func snapshot(for configuration: ConverterConfigIntent, in context: Context) async -> ConvEntry {
+        if context.isPreview { return placeholder(in: context) }
+        return await entry(for: configuration)
+    }
+
+    func timeline(for configuration: ConverterConfigIntent, in context: Context) async -> Timeline<ConvEntry> {
+        let e = await entry(for: configuration)
+        return Timeline(entries: [e], policy: .after(Date().addingTimeInterval(3600)))
+    }
+
+    private func entry(for config: ConverterConfigIntent) async -> ConvEntry {
+        var c = ConverterStore.load()
+        // Пару из настроек применяем, только когда её поменяли в «Изменить виджет»:
+        // иначе ⇅ и листание валют нажатием на код откатывались бы при каждом обновлении.
+        let pair = "\(config.from.rawValue)-\(config.to.rawValue)"
+        let defaults = UserDefaults.standard
+        if defaults.string(forKey: Self.appliedKey) != pair {
+            c.from = config.from.rawValue; c.to = config.to.rawValue
+            ConverterStore.save(c)
+            defaults.set(pair, forKey: Self.appliedKey)
+        }
+        return ConvEntry(date: .now, conv: c, rates: await RatesService.current())
+    }
+
+    private static let appliedKey = "converter.config.applied.v1"
+}
+
+// MARK: Вид
+
+struct CurrencyLine: View {
+    let code: String
+    let value: String
+    var size: CGFloat
+    var isFrom: Bool
+    var highlight = false
+
+    var body: some View {
+        let cur = Currencies.find(code)
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            // Нажатие листает валюты; полный список — правый клик → «Изменить виджет».
+            Button(intent: ConvCycleIntent(from: isFrom)) {
+                HStack(spacing: 3) {
+                    Text("\(cur.flag) \(cur.code)")
+                        .font(.system(size: size * 0.45, weight: .semibold, design: .rounded))
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: size * 0.28, weight: .semibold))
+                }
+                .foregroundStyle(.secondary)
+                .fixedSize()
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Следующая валюта. Все валюты: правый клик → «Изменить виджет»")
+            Spacer(minLength: 4)
+            if highlight {
+                Button(intent: ConvCopyIntent()) { valueText.contentShape(Rectangle()) }
+                    .buttonStyle(.plain)
+                    .help("Нажмите, чтобы скопировать")
+            } else {
+                valueText
+            }
+        }
+    }
+
+    private var valueText: some View {
+        Text(value)
+            .font(.system(size: size, weight: highlight ? .regular : .light, design: .rounded))
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.3)
+            .foregroundStyle(highlight ? Brand.coral : .primary)
+    }
+}
+
+struct ConvDisplay: View {
+    let entry: ConvEntry
+    var size: CGFloat
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: size * 0.12) {
+            CurrencyLine(code: entry.conv.from, value: entry.conv.amountText, size: size, isFrom: true)
+            HStack(spacing: 6) {
+                Rectangle().fill(.quaternary).frame(height: 1)
+                Button(intent: ConvPressKeyIntent(.swap)) {
+                    Image(systemName: "arrow.up.arrow.down")
+                        .font(.system(size: size * 0.42, weight: .bold))
+                        .foregroundStyle(.primary)
+                        .frame(width: size * 1.05, height: size * 1.05)
+                        .background(Circle().fill(Brand.lime.opacity(0.35)))
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .help("Поменять валюты местами")
+                Rectangle().fill(.quaternary).frame(height: 1)
+            }
+            CurrencyLine(code: entry.conv.to, value: entry.conv.resultText(with: entry.rates), size: size, isFrom: false, highlight: true)
+        }
+    }
+}
+
+struct RateFooter: View {
+    let entry: ConvEntry
+
+    var body: some View {
+        HStack(spacing: 6) {
+            BrandMark(size: 11, symbol: BrandSymbol.currency)
+            Text(entry.conv.rateText(with: entry.rates))
+                .lineLimit(1).minimumScaleFactor(0.7)
+            Spacer(minLength: 2)
+            Button(intent: ConvRefreshIntent()) {
+                Image(systemName: "arrow.clockwise")
+            }
+            .buttonStyle(.plain)
+            .help(Converter.updatedText(entry.rates))
+        }
+        .font(.system(size: 10))
+        .foregroundStyle(.secondary)
+    }
+}
+
+struct ConvKeypad: View {
+    let rows: [[CalcKey]]
+    var spacing: CGFloat
+    var fontSize: CGFloat
+
+    var body: some View {
+        Grid(horizontalSpacing: spacing, verticalSpacing: spacing) {
+            ForEach(rows.indices, id: \.self) { r in
+                GridRow {
+                    ForEach(rows[r], id: \.self) { key in
+                        Button(intent: ConvPressKeyIntent(key)) {
+                            KeyFace(key: key, fontSize: fontSize, cornerRadius: 8)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct CurrencyWidgetView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: ConvEntry
+
+    var body: some View {
+        switch family {
+        case .systemMedium:
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Spacer(minLength: 0)
+                    ConvDisplay(entry: entry, size: 22)
+                    Spacer(minLength: 0)
+                    RateFooter(entry: entry)
+                }
+                .frame(width: 128)
+                ConvKeypad(rows: KeypadLayout.converterWide, spacing: 4, fontSize: 15)
+            }
+        default:
+            VStack(spacing: 8) {
+                ConvDisplay(entry: entry, size: 30)
+                    .padding(.horizontal, 4)
+                RateFooter(entry: entry)
+                    .padding(.horizontal, 4)
+                ConvKeypad(rows: KeypadLayout.converterTall, spacing: 6, fontSize: 20)
+            }
+        }
+    }
+}
+
+struct CurrencyWidget: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "CurrencyWidget", intent: ConverterConfigIntent.self, provider: ConvProvider()) { entry in
+            CurrencyWidgetView(entry: entry)
+                .containerBackground(.fill.tertiary, for: .widget)
+        }
+        .configurationDisplayName("GramCurrency")
+        .description("Курсы обновляются автоматически. Правый клик → «Изменить» — выбрать валюты.")
+        .supportedFamilies([.systemMedium, .systemLarge])
+    }
+}
+
+@main
+struct CurrencyWidgetBundle: WidgetBundle {
+    var body: some Widget { CurrencyWidget() }
+}

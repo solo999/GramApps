@@ -1,0 +1,55 @@
+{
+  "common": {
+    "copyright": "2026 Eleese Limited",
+    "supportUrl": "https://solo999.github.io/GramApps/"
+  },
+  "apps": {
+    "com.grammon.calc": {
+      "sku": "grammon-calc-mac",
+      "privacyPolicyUrl": "https://solo999.github.io/GramApps/privacy/",
+      "primaryCategory": "UTILITIES",
+      "secondaryCategory": "PRODUCTIVITY",
+      "reviewNotes": "The app is a calculator with an interactive desktop widget (WidgetKit, App Intents). To test the widget: right-click the desktop → Edit Widgets… → search \"GramCalc\" → add the medium or large size; its buttons calculate directly in the widget. The app window supports keyboard input, history (clock icon) and pin-on-top (pin icon). No account or network access is required.",
+      "localizations": {
+        "en-US": {
+          "name": "GramCalc",
+          "subtitle": "Desktop calculator widget",
+          "keywords": "calculator,widget,desktop,percent,history,math,calc,quick,arithmetic,numbers",
+          "promotionalText": "Calculate right on your Mac desktop with an interactive widget — no need to open the app.",
+          "description": "GramCalc is a calculator that lives on your Mac desktop.\n\nDESKTOP WIDGET\n• Interactive buttons: calculate right in the widget without opening the app.\n• Medium and large sizes.\n• Click the number to copy it.\n\nCALCULATES THE RIGHT WAY\n• Order of operations: 2 + 3 × 4 = 14.\n• See the running result while you type.\n• Percent like a regular calculator: 200 + 10% = 220.\n• Exact decimal math: 0.1 + 0.2 = 0.3.\n\nAPP WINDOW\n• Keyboard input: digits, + − × ÷, Return, Delete, Esc.\n• ⌘C copies the result, ⌘V pastes a number.\n• Calculation history: click an entry to reuse its result.\n• Keep the window on top of all others (⌘P).\n\nLight and dark appearance. No ads, no account, no data collection.\n\nThe app interface is in Russian.\n\nTo add the widget: right-click the desktop → Edit Widgets… → GramCalc."
+        },
+        "ru": {
+          "name": "GramCalc",
+          "subtitle": "Калькулятор-виджет для Mac",
+          "keywords": "калькулятор,виджет,рабочий стол,проценты,история,расчёт,счёт,математика,calculator,widget,calc",
+          "promotionalText": "Считайте прямо на рабочем столе: интерактивный виджет без открытия приложения.",
+          "description": "GramCalc — калькулятор, который живёт на рабочем столе Mac.\n\nВИДЖЕТ НА РАБОЧЕМ СТОЛЕ\n• Интерактивные кнопки: считайте прямо в виджете, приложение открывать не нужно.\n• Средний и большой размер.\n• Нажмите на число — оно скопируется в буфер обмена.\n\nСЧИТАЕТ КАК НАДО\n• Приоритет операций: 2 + 3 × 4 = 14.\n• Промежуточный результат виден, пока вы набираете.\n• Проценты как в обычном калькуляторе: 200 + 10% = 220.\n• Точная десятичная арифметика: 0,1 + 0,2 = 0,3.\n\nОКНО ПРИЛОЖЕНИЯ\n• Ввод с клавиатуры: цифры, + − × ÷, Enter, Backspace, Esc.\n• ⌘C — скопировать результат, ⌘V — вставить число.\n• История вычислений: нажмите на запись, чтобы подставить результат.\n• Закрепите окно поверх всех окон (⌘P).\n\nСветлая и тёмная тема. Без рекламы, без аккаунта, без сбора данных.\n\nКак добавить виджет: правый клик по рабочему столу → «Изменить виджеты…» → GramCalc."
+        }
+      }
+    },
+    "com.grammon.currency": {
+      "sku": "grammon-currency-mac",
+      "thirdPartyContent": true,
+      "privacyPolicyUrl": "https://solo999.github.io/GramApps/privacy/",
+      "primaryCategory": "FINANCE",
+      "secondaryCategory": "UTILITIES",
+      "reviewNotes": "The app converts currencies and has an interactive desktop widget (WidgetKit, App Intents). Exchange rates are downloaded from the free public endpoint of ExchangeRate-API (open.er-api.com), with the fawazahmed0 currency-api on jsDelivr as a fallback; no personal data is sent. To test the widget: right-click the desktop → Edit Widgets… → search \"GramCurrency\" → add the medium or large size. Right-click the widget → Edit to choose the currency pair; the ⇅ button swaps the direction. No account is required.",
+      "localizations": {
+        "en-US": {
+          "name": "GramCurrency",
+          "subtitle": "Currency converter widget",
+          "keywords": "currency,converter,exchange,rates,dollar,euro,ruble,yuan,forex,money,widget,fx",
+          "promotionalText": "Exchange rates for 35 currencies right on your desktop. Type the amount as an expression: 120 + 35.",
+          "description": "GramCurrency is a currency converter that lives on your Mac desktop.\n\nDESKTOP WIDGET\n• Interactive buttons: type the amount right in the widget.\n• The ⇅ button swaps the direction.\n• Click a currency code to switch it; all 35 currencies are in the widget settings (right-click → Edit).\n• Click the result to copy it.\n\nEASY TO USE\n• Type the amount as an expression: 120 + 35, 12 × 3.\n• 35 currencies: US dollar, euro, ruble, yuan, lira, dirham, tenge, lari, baht and more.\n• Rates update automatically; offline it uses the last downloaded rates.\n\nAPP WINDOW\n• Keyboard input, Tab swaps the currencies.\n• ⌘C copies the result, ⌘V pastes an amount, ⌘R refreshes rates.\n• Keep the window on top of all others (⌘P).\n\nLight and dark appearance. No ads, no account, no data collection.\n\nThe app interface is in Russian. Rates are for reference only and are not an offer to exchange. Rates by Exchange Rate API."
+        },
+        "ru": {
+          "name": "GramCurrency",
+          "subtitle": "Конвертер валют и виджет",
+          "keywords": "конвертер,валюта,курс,доллар,евро,рубль,юань,обмен,виджет,currency,converter,exchange,rates",
+          "promotionalText": "Курсы 35 валют прямо на рабочем столе. Сумму можно набрать выражением: 120 + 35.",
+          "description": "GramCurrency — конвертер валют, который живёт на рабочем столе Mac.\n\nВИДЖЕТ НА РАБОЧЕМ СТОЛЕ\n• Интерактивные кнопки: набирайте сумму прямо в виджете.\n• Кнопка ⇅ меняет направление обмена.\n• Нажмите на код валюты, чтобы переключить её; все 35 валют — в настройках виджета (правый клик → «Изменить»).\n• Нажмите на результат — он скопируется в буфер обмена.\n\nУДОБНО СЧИТАТЬ\n• Сумму можно набрать выражением: 120 + 35, 12 × 3.\n• 35 валют: доллар, евро, рубль, юань, лира, дирхам, тенге, лари, бат и другие.\n• Курсы обновляются сами; без интернета работает по последнему загруженному курсу.\n\nОКНО ПРИЛОЖЕНИЯ\n• Ввод с клавиатуры, Tab — поменять валюты местами.\n• ⌘C — скопировать результат, ⌘V — вставить сумму, ⌘R — обновить курсы.\n• Закрепите окно поверх всех окон (⌘P).\n\nСветлая и тёмная тема. Без рекламы, без аккаунта, без сбора данных.\n\nКурсы носят справочный характер и не являются предложением обмена. Rates by Exchange Rate API."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+.DS_Store
+xcuserdata/
+*.xcuserstate
+build/
+DerivedData/
+*.xcarchive
+# Reviewer contact details for App Store Connect (Tools/asc-setup.mjs reads it); kept out of the public repo.
+AppStore/review-contact.json
